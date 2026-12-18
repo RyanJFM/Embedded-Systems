@@ -282,4 +282,125 @@ Therefore:
 ```c
 PD2 = INPUT WITH INTERNAL PULL-UP
 ```
-Now our button can be read reliably.
+Now our button can be read reliably.<br>
+
+## the infinite loop
+
+Now we reach the actual functionality.
+```c
+while (1)
+{ ... }
+```
+
+This creates an infinite loop.Because we want to continuously monitor the button. This technique is called **polling**
+
+**Step 1: Read the button** <br>
+```c
+if ((PIND & BUTTON_MASK) == 0)
+```
+Let's understand this expression carefully.<br>
+
+First:
+```c
+PIND & BUTTON_MASK
+```
+*Reads the input register and isolates PD2.*<br>
+
+Suppose the button is released.<br>
+```
+PIND        = 00000100
+BUTTON_MASK = 00000100
+              --------
+Result      = 00000100
+```
+
+*Now the button is pressed*<br>
+```
+PIND        = 00000000
+BUTTON_MASK = 00000100
+              --------
+Result      = 00000000
+```
+Next:
+```c
+== 0
+```
+Checks whether the result is zero.<br>
+
+Therefore:
+- Button pressed → condition TRUE.
+- Button released → condition FALSE.
+
+> [!NOTICE]
+> we're checking for zero because our button is active-low.
+
+Step 2: Turn ON the LEDs
+```c
+PORTB |= LED_MASK;
+```
+This executes when the button is pressed.<br>
+
+We already know:
+```c
+LED_MASK = 00111111
+```
+The **OR** operation sets all six LED bits to 1.
+
+For example:
+```
+PORTB      = 00000000
+LED_MASK   = 00111111
+             --------
+Result     = 00111111
+```
+
+All six output pins become HIGH.<br>
+
+Therefore, all six LEDs turn ON.<br>
+Step 3: Turn OFF the LEDs
+```c
+else
+{
+    PORTB &= ~LED_MASK;
+}
+```
+This executes when the button is released.<br>
+
+We clear all six LED bits.
+```
+PORTB      = 00111111
+~LED_MASK  = 11000000
+             --------
+Result     = 00000000
+```
+**All six LEDs turn OFF**
+
+
+The output should be:
+```
+000000 → 000001 → 000010 → 000011
+       → 000100 → 000101 → 000110
+       → 000111 → 001000 ...
+```
+
+The bitwise operations are actually what make this possible. Let's look at the two important statements.
+
+1. Where does the binary counting happen?
+```c
+count = (count + 1) & LED_MASK;
+```
+Let's break it down.
+
+Initially:
+```c
+uint8_t count = 0;
+```
+So:
+```c
+count = 00000000
+```
+Every time the button is released, we execute:
+```c
+count + 1
+```
+This increments the counter.
